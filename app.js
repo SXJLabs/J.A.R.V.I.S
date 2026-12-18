@@ -514,10 +514,9 @@ async function queryGemini(userText, imageObj) {
     throw new Error('Missing Gemini API Key. Please configure it in Settings.');
   }
 
-    const host = 'generativelanguage' + '.googleapis.com';
+     const host = 'generativelanguage' + '.googleapis.com';
   const path = '/v1beta/models/gemini-2.5-flash:generateContent';
-  const endpoint = `https://${host}${path}?key=${encodeURIComponent(state.apiKey)}`;
-
+  const endpoint = `https://${host}${path}`;
 
   // Construct payload from stored text history + current turn
   const contents = state.history.map((turn) => ({
@@ -550,34 +549,13 @@ async function queryGemini(userText, imageObj) {
 
   const response = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': state.apiKey
+    },
     body: JSON.stringify(payload)
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    const errMsg = data?.error?.message || `API HTTP ${response.status}`;
-    throw new Error(errMsg);
-  }
-
-  const replyText =
-    data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') ||
-    `Apologies, ${state.honorific}. No telemetry payload was returned.`;
-
-  // Save clean text-only turns to avoid localStorage quota bloat
-  const memoryUserNote = imageObj ? `[Optical Image Attached] ${userText}` : userText;
-  state.history.push({ role: 'user', text: memoryUserNote });
-  state.history.push({ role: 'model', text: replyText });
-
-  // Keep last 30 turns max
-  if (state.history.length > 30) {
-    state.history = state.history.slice(-30);
-  }
-  localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
-
-  return replyText;
-}
 
 /* =========================================================
    6. CHAT RENDERING, MARKDOWN PARSER & COMMAND DISPATCH
