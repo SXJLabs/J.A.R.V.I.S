@@ -514,7 +514,8 @@ async function queryGemini(userText, imageObj) {
     throw new Error('Missing Gemini API Key. Please configure it in Settings.');
   }
 
-  const endpoint = `https://googleapis.com{encodeURIComponent(state.apiKey)}`;
+   const baseUrl = 'https://' + 'googleapis.com';
+  const endpoint = `${baseUrl}?key=${encodeURIComponent(state.apiKey)}`;
 
 
   // Construct payload from stored text history + current turn
