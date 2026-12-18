@@ -507,7 +507,7 @@ async function queryGemini(userText, imageObj) {
   }
 
   const host = ['generativelanguage', 'googleapis', 'com'].join('.');
-  const path = ['v1beta', 'models', 'gemini-2.5-flash:generateContent'].join('/');
+  const path = ['v1beta', 'models','gemini-3.5-flash-lite:generateContent' ].join('/');
   const endpoint = `https://${host}/${path}`;
 
   const contents = state.history.map((turn) => ({
