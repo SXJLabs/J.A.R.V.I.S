@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#060913" />
+  <title>Oath United Industries | J.A.R.V.I.S.</title>
+  <link rel="manifest" href="manifest.json" />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Toast Notification Banner -->
+  <div id="hud-toast" class="hud-toast hidden" role="alert">
+    <span class="toast-indicator"></span>
+    <span id="hud-toast-msg">SYSTEM READY</span>
+  </div>
+
+  <!-- Main HUD Container -->
+  <div class="hud-shell">
+    <!-- Top Telemetry Bar -->
+    <header class="telemetry-bar glass-panel">
+      <div class="brand-cluster">
+        <button id="sidebar-toggle" class="icon-btn mobile-only" aria-label="Toggle Tactical Drawer">☰</button>
+        <div class="brand-title">
+          <span class="org-name">OATH UNITED INDUSTRIES</span>
+          <span class="sys-sub">J.A.R.V.I.S. // TACTICAL EXECUTIVE OS v4.2</span>
+        </div>
+      </div>
+
+      <div class="telemetry-metrics">
+        <div class="metric-pill">
+          <span class="metric-label">NET</span>
+          <span id="net-status" class="metric-val status-ok">ONLINE</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">OPTICS</span>
+          <span id="optics-status" class="metric-val status-ok">READY</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">PWR</span>
+          <span id="battery-status" class="metric-val">100%</span>
+        </div>
+        <div class="metric-pill hide-sm">
+          <span class="metric-label">CORE</span>
+          <span id="core-load" class="metric-val">14%</span>
+        </div>
+        <div class="metric-pill clock-pill">
+          <span id="hud-clock" class="metric-val">00:00:00</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="tts-toggle-btn" class="icon-btn active" title="Toggle Voice Synthesis" aria-label="Toggle Voice Output">
+          🔊
+        </button>
+        <button id="settings-btn" class="icon-btn" title="System Configuration" aria-label="Settings">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Workspace Grid -->
+    <main class="hud-workspace">
+      <!-- Left Quick-Command Tactical Sidebar -->
+      <aside id="tactical-sidebar" class="tactical-sidebar glass-panel">
+        <div class="panel-header">
+          <span>TACTICAL PROTOCOLS</span>
+          <button id="sidebar-close" class="icon-btn mobile-only">✕</button>
+        </div>
+
+        <div class="command-list">
+          <button class="cmd-btn" data-prompt="Provide a concise Daily Executive Briefing for Oath United Industries operations today, including strategic priorities and readiness status.">
+            <span class="cmd-code">[01]</span> Daily Executive Briefing
+          </button>
+          <button class="cmd-btn" id="quick-scan-btn">
+            <span class="cmd-code">[02]</span> Optical Scan & Identify
+          </button>
+          <button class="cmd-btn" data-prompt="Run a full J.A.R.V.I.S. internal system diagnostic report covering neural link latency, optical sensors, and memory integrity.">
+            <span class="cmd-code">[03]</span> System Diagnostics
+          </button>
+          <button class="cmd-btn" data-prompt="Draft a formal, high-impact executive memorandum for Oath United Industries leadership regarding upcoming operational milestones.">
+            <span class="cmd-code">[04]</span> Draft Corporate Memo
+          </button>
+          <button class="cmd-btn danger" id="clear-memory-btn">
+            <span class="cmd-code">[05]</span> Purge Session Memory
+          </button>
+        </div>
+
+        <!-- Mini Arc Reactor Core in Sidebar on Desktop / Top on Mobile -->
+        <div class="core-module">
+          <canvas id="jarvis-canvas" width="220" height="220"></canvas>
+          <div id="core-state-label" class="core-state">CORE IDLE</div>
+        </div>
+      </aside>
+
+      <!-- Right Communication Feed -->
+      <section class="comms-panel glass-panel">
+        <div id="chat-feed" class="chat-feed" aria-live="polite">
+          <!-- Initial Greeting injected via JS -->
+        </div>
+
+        <!-- Image Staging Preview Pill -->
+        <div id="staging-bar" class="staging-bar hidden">
+          <div class="staging-pill">
+            <img id="staging-thumb" src="" alt="Staged optical input" />
+            <div class="staging-meta">
+              <span class="staging-title">OPTICAL BUFFER LOADED</span>
+              <span id="staging-info" class="staging-sub">Ready for tactical analysis</span>
+            </div>
+            <button id="remove-staged-btn" class="remove-staged" title="Discard image">✕</button>
+          </div>
+        </div>
+
+        <!-- Interim Speech Transcript Bar -->
+        <div id="interim-bar" class="interim-bar hidden">
+          <span class="pulse-dot"></span>
+          <span id="interim-text">Listening for vocal input...</span>
+        </div>
+
+        <!-- Command Input Dock -->
+        <form id="command-form" class="command-dock">
+          <input type="file" id="file-input" accept="image/*" hidden />
+          
+          <button type="button" id="camera-btn" class="dock-btn" title="Live Optical Scanner">
+            📷
+          </button>
+          <button type="button" id="upload-btn" class="dock-btn" title="Upload Visual Asset">
+            📎
+          </button>
+          <button type="button" id="mic-btn" class="dock-btn" title="Voice Command (Speech-to-Text)">
+            🎙️
+          </button>
+
+          <input
+            type="text"
+            id="prompt-input"
+            placeholder="Enter directive or query for J.A.R.V.I.S..."
+            autocomplete="off"
+          />
+
+          <button type="submit" id="send-btn" class="send-btn">
+            EXECUTE
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Live Camera Optical Scanner Modal -->
+  <div id="camera-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="camera-hud glass-panel">
+      <div class="camera-header">
+        <span class="cam-tag">● LIVE OPTICAL FEED // TACTICAL SCANNER</span>
+        <div class="cam-controls-top">
+          <button type="button" id="flip-camera-btn" class="hud-sm-btn">🔄 FLIP OPTICS</button>
+          <button type="button" id="close-camera-btn" class="hud-sm-btn danger">✕ ABORT</button>
+        </div>
+      </div>
+
+      <div class="viewport-wrapper">
+        <video id="camera-stream" autoplay playsinline muted></video>
+        <!-- Tactical HUD Reticle Overlay -->
+        <div class="hud-reticle">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div class="reticle-ring"></div>
+          <div class="reticle-crosshair"></div>
+          <div class="scan-laser"></div>
+          <div class="reticle-data top-left">TARGETING: ACTIVE</div>
+          <div class="reticle-data bottom-right">RES: 1024PX MAX // JPEG</div>
+        </div>
+      </div>
+
+      <div class="camera-footer">
+        <button type="button" id="capture-btn" class="capture-trigger">
+          <span class="shutter-core"></span>
+          CAPTURE & ANALYZE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="settings-card glass-panel">
+      <div class="panel-header">
+        <span>SYSTEM CONFIGURATION</span>
+        <button type="button" id="close-settings-btn" class="icon-btn">✕</button>
+      </div>
+
+      <form id="settings-form" class="settings-body">
+        <label class="field-group">
+          <span>GEMINI API KEY (STORED LOCALLY)</span>
+          <input type="password" id="api-key-input" placeholder="AIzaSy..." required />
+        </label>
+
+        <label class="field-group">
+          <span>PREFERRED HONORIFIC</span>
+          <select id="honorific-select">
+            <option value="Sir">Sir</option>
+            <option value="Ma'am">Ma'am</option>
+          </select>
+        </label>
+
+        <label class="field-group">
+          <span>EXECUTIVE NAME (OPTIONAL)</span>
+          <input type="text" id="user-name-input" placeholder="e.g., Director" />
+        </label>
+
+        <div class="settings-actions">
+          <button type="submit" class="send-btn full-width">SAVE CONFIGURATION</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
