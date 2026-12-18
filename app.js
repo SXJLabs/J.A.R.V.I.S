@@ -82,9 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Fail silently on non-HTTPS local file previews
-    });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 }
 
@@ -110,7 +108,6 @@ function initTelemetry() {
   const batEl = document.getElementById('battery-status');
   const coreLoadEl = document.getElementById('core-load');
 
-  // Digital Clock & Simulated Core Load
   setInterval(() => {
     const now = new Date();
     clockEl.textContent = now.toTimeString().split(' ')[0];
@@ -119,7 +116,6 @@ function initTelemetry() {
     coreLoadEl.textContent = `${baseLoad + jitter}%`;
   }, 1000);
 
-  // Network Status
   const updateNet = () => {
     const online = navigator.onLine;
     netEl.textContent = online ? 'ONLINE' : 'OFFLINE';
@@ -129,7 +125,6 @@ function initTelemetry() {
   window.addEventListener('offline', updateNet);
   updateNet();
 
-  // Battery API
   if ('getBattery' in navigator) {
     navigator.getBattery().then((battery) => {
       const updateBat = () => {
@@ -305,7 +300,6 @@ dom.fileInput.addEventListener('change', async (e) => {
 
 dom.removeStagedBtn.addEventListener('click', clearStagedImage);
 
-// Camera Controls
 async function startCamera() {
   stopCamera();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -451,7 +445,6 @@ function speakResponse(rawText) {
   if (!state.ttsEnabled || !('speechSynthesis' in window)) return;
 
   window.speechSynthesis.cancel();
-  // Strip markdown syntax for natural speech
   const cleanText = rawText
     .replace(/```[\s\(\S\)]*?```/g, 'Code block generated on screen.')
     .replace(/[*#_`~>]/g, '')
@@ -477,7 +470,6 @@ function speakResponse(rawText) {
   window.speechSynthesis.speak(utterance);
 }
 
-// Ensure voices load asynchronously on Chrome/Android
 if ('speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 }
@@ -514,11 +506,10 @@ async function queryGemini(userText, imageObj) {
     throw new Error('Missing Gemini API Key. Please configure it in Settings.');
   }
 
-     const host = 'generativelanguage' + '.googleapis.com';
-  const path = '/v1beta/models/gemini-2.5-flash:generateContent';
-  const endpoint = `https://${host}${path}`;
+  const host = ['generativelanguage', 'googleapis', 'com'].join('.');
+  const path = ['v1beta', 'models', 'gemini-2.5-flash:generateContent'].join('/');
+  const endpoint = `https://${host}/${path}`;
 
-  // Construct payload from stored text history + current turn
   const contents = state.history.map((turn) => ({
     role: turn.role,
     parts: [{ text: turn.text }]
@@ -556,6 +547,28 @@ async function queryGemini(userText, imageObj) {
     body: JSON.stringify(payload)
   });
 
+  const data = await response.json();
+
+  if (!response.ok) {
+    const errMsg = data?.error?.message || `API HTTP ${response.status}`;
+    throw new Error(errMsg);
+  }
+
+  const replyText =
+    data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') ||
+    `Apologies, ${state.honorific}. No telemetry payload was returned.`;
+
+  const memoryUserNote = imageObj ? `[Optical Image Attached] ${userText}` : userText;
+  state.history.push({ role: 'user', text: memoryUserNote });
+  state.history.push({ role: 'model', text: replyText });
+
+  if (state.history.length > 30) {
+    state.history = state.history.slice(-30);
+  }
+  localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+
+  return replyText;
+}
 
 /* =========================================================
    6. CHAT RENDERING, MARKDOWN PARSER & COMMAND DISPATCH
@@ -588,7 +601,6 @@ function escapeHtml(str) {
 }
 
 function formatMarkdown(raw) {
-  // Extract code blocks first
   const codeBlocks = [];
   let processed = raw.replace(/```(\w*)\n([\s\(\S\)]*?)```/g, (_, lang, code) => {
     const idx = codeBlocks.length;
@@ -606,15 +618,10 @@ function formatMarkdown(raw) {
   });
 
   processed = escapeHtml(processed);
-
-  // Inline code
   processed = processed.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // Bold
   processed = processed.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  // Italic
   processed = processed.replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
-  // Bullet lists & paragraphs
   const lines = processed.split('\n');
   let html = '';
   let inList = false;
@@ -641,7 +648,6 @@ function formatMarkdown(raw) {
   });
   if (inList) html += '</ul>';
 
-  // Re-inject code blocks
   codeBlocks.forEach((block, i) => {
     html = html.replace(`@@CODEBLOCK_${i}@@`, block);
   });
@@ -760,4 +766,3 @@ dom.settingsForm.addEventListener('submit', (e) => {
 // Mobile Drawer Toggles
 dom.sidebarToggle.addEventListener('click', () => dom.sidebar.classList.add('open'));
 dom.sidebarClose.addEventListener('click', () => dom.sidebar.classList.remove('open'));
-
