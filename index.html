@@ -3,197 +3,230 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#000000" />
-  <title>Oath United Industries | J.A.R.V.I.S.</title>
+  <meta name="theme-color" content="#F8F9FA" />
+  <title>OATH UNITED · J.A.R.V.I.S.</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="preconnect" href="https://googleapis.com" />
-  <link rel="preconnect" href="https://gstatic.com" crossorigin />
-  <link href="https://googleapis.com" rel="stylesheet" />
+  <script>
+    (function () {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://' + ['fonts', 'googleapis', 'com'].join('.') + '/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap';
+      document.head.appendChild(link);
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Toast Alert -->
+  <!-- Subtle System Notice -->
   <div id="hud-toast" class="hud-toast hidden" role="alert">
-    <span class="toast-indicator"></span>
+    <span class="toast-dot"></span>
     <span id="hud-toast-msg">SYSTEM READY</span>
   </div>
 
   <!-- =========================================================
-       STAGE 1: PITCH-BLACK ARC REACTOR STANDBY SCREEN
+       STAGE 1: MINIMALIST STEEL CORE STANDBY SCREEN
        ========================================================= -->
   <div id="reactor-splash" class="reactor-splash">
-    <div class="splash-top-tag">OATH UNITED INDUSTRIES // NEURAL CORE</div>
+    <header class="splash-header">
+      <div class="brand-lockup">
+        <span class="brand-mark">OATH UNITED</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">J.A.R.V.I.S.</span>
+      </div>
+      <span class="location-tag">DHAKA · EST. 2027</span>
+    </header>
 
-    <div class="reactor-stage" id="reactor-tap-zone" role="button" tabindex="0" aria-label="Tap to speak to J.A.R.V.I.S.">
-      <canvas id="splash-canvas" width="320" height="320"></canvas>
-    </div>
+    <main class="splash-main">
+      <div class="core-stage" id="reactor-tap-zone" role="button" tabindex="0" aria-label="Activate voice input">
+        <canvas id="splash-canvas" width="300" height="300"></canvas>
+      </div>
 
-    <div class="splash-readout">
-      <div id="splash-status" class="splash-prompt">YOU MAY SAY SOMETHING...</div>
-      <div id="splash-transcript" class="splash-sub">Tap the Arc Reactor or speak a command</div>
-    </div>
+      <div class="splash-copy">
+        <p class="eyebrow">EXECUTIVE &amp; OPERATIONS CORE</p>
+        <h1 id="splash-status" class="splash-title">You may say something.</h1>
+        <p id="splash-transcript" class="splash-caption">
+          Tap the core to speak, or say &ldquo;Hi&rdquo;, &ldquo;I am Shaan&rdquo;, or &ldquo;Open conversation&rdquo;.
+        </p>
+      </div>
 
-    <div class="splash-actions">
-      <button type="button" id="splash-mic-btn" class="splash-pill-btn">🎙️ LISTEN</button>
-      <button type="button" id="splash-enter-btn" class="splash-pill-btn primary">OPEN CONVERSATION ➔</button>
-    </div>
+      <div class="splash-actions">
+        <button type="button" id="splash-mic-btn" class="btn btn-secondary">
+          Listen
+        </button>
+        <button type="button" id="splash-enter-btn" class="btn btn-primary">
+          Open conversation →
+        </button>
+      </div>
+    </main>
+
+    <footer class="splash-footer">
+      <span>BOUND BY OATH · READY</span>
+    </footer>
   </div>
 
   <!-- =========================================================
-       STAGE 2: FULL TACTICAL CONVERSATION HUD
+       STAGE 2: ARCHITECTURAL CONVERSATION & VISION WORKSPACE
        ========================================================= -->
   <div id="hud-shell" class="hud-shell hidden">
-    <header class="telemetry-bar glass-panel">
-      <div class="brand-cluster">
-        <button id="sidebar-toggle" class="icon-btn mobile-only" aria-label="Menu">☰</button>
-        <div class="brand-title">
-          <span class="org-name">OATH UNITED INDUSTRIES</span>
-          <span class="sys-sub">J.A.R.V.I.S. // EXECUTIVE & TACTICAL OS</span>
+    <!-- Top Editorial Navigation Bar -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button id="sidebar-toggle" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+        <div class="brand-lockup">
+          <span class="brand-mark">OATH UNITED</span>
+          <span class="brand-divider">/</span>
+          <span class="brand-sub">J.A.R.V.I.S.</span>
         </div>
       </div>
 
-      <div class="telemetry-metrics">
-        <div class="metric-pill">
-          <span class="metric-label">NET</span>
-          <span id="net-status" class="metric-val status-ok">ONLINE</span>
-        </div>
-        <div class="metric-pill">
-          <span class="metric-label">OPTICS</span>
-          <span id="optics-status" class="metric-val status-ok">READY</span>
-        </div>
-        <div class="metric-pill">
-          <span class="metric-label">PWR</span>
-          <span id="battery-status" class="metric-val">100%</span>
-        </div>
-        <div class="metric-pill">
-          <span id="hud-clock" class="metric-val">00:00:00</span>
-        </div>
+      <div class="top-bar-status">
+        <span class="status-pill"><span id="net-dot" class="status-dot online"></span><span id="net-status">ONLINE</span></span>
+        <span id="hud-clock" class="clock-text">00:00</span>
       </div>
 
-      <div class="header-actions">
-        <button id="back-to-core-btn" class="icon-btn" title="Arc Reactor Core">⚛️</button>
-        <button id="tts-toggle-btn" class="icon-btn active" title="Toggle Voice">🔊</button>
-        <button id="settings-btn" class="icon-btn" title="Settings">⚙️</button>
+      <div class="top-bar-actions">
+        <button id="back-to-core-btn" class="text-btn" title="Return to Core View">Core</button>
+        <button id="tts-toggle-btn" class="icon-btn active" title="Toggle Voice Output" aria-label="Voice Output">🔊</button>
+        <button id="settings-btn" class="icon-btn" title="Configuration" aria-label="Settings">⚙️</button>
       </div>
     </header>
 
-    <main class="hud-workspace">
-      <aside id="tactical-sidebar" class="tactical-sidebar glass-panel">
-        <div class="panel-header">
-          <span>TACTICAL PROTOCOLS</span>
-          <button id="sidebar-close" class="icon-btn mobile-only">✕</button>
+    <!-- Main Split Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Index & Core Panel -->
+      <aside id="tactical-sidebar" class="sidebar">
+        <div class="sidebar-top">
+          <div class="sidebar-header">
+            <span class="eyebrow">OPERATIONS INDEX</span>
+            <button id="sidebar-close" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+          </div>
+
+          <nav class="protocol-list">
+            <button class="protocol-btn" data-prompt="Provide a concise executive status briefing for Oath United operations, upcoming tournaments at Krishnochura Field, and staff readiness.">
+              <span class="proto-num">01</span>
+              <span class="proto-label">Operations briefing</span>
+              <span class="proto-arrow">→</span>
+            </button>
+            <button class="protocol-btn" id="quick-scan-btn">
+              <span class="proto-num">02</span>
+              <span class="proto-label">Scan pass or document</span>
+              <span class="proto-arrow">→</span>
+            </button>
+            <button class="protocol-btn" data-prompt="Draft a clear, formal notice for Oath United team captains and officials regarding matchday rules and punctuality at Krishnochura Field, Uttara.">
+              <span class="proto-num">03</span>
+              <span class="proto-label">Draft matchday notice</span>
+              <span class="proto-arrow">→</span>
+            </button>
+            <button class="protocol-btn" data-prompt="Summarize our tournament verification and official accountability standards in a crisp checklist.">
+              <span class="proto-num">04</span>
+              <span class="proto-label">Verification checklist</span>
+              <span class="proto-arrow">→</span>
+            </button>
+          </nav>
         </div>
 
-        <div class="command-list">
-          <button class="cmd-btn" data-prompt="Provide a concise Daily Executive Briefing for Oath United Industries operations today.">
-            <span class="cmd-code">[01]</span> Daily Executive Briefing
-          </button>
-          <button class="cmd-btn" id="quick-scan-btn">
-            <span class="cmd-code">[02]</span> Optical Scan & Identify
-          </button>
-          <button class="cmd-btn" data-prompt="Run a full J.A.R.V.I.S. internal system diagnostic report.">
-            <span class="cmd-code">[03]</span> System Diagnostics
-          </button>
-          <button class="cmd-btn" data-prompt="Draft a formal executive memorandum for Oath United Industries leadership.">
-            <span class="cmd-code">[04]</span> Draft Corporate Memo
-          </button>
-          <button class="cmd-btn danger" id="clear-memory-btn">
-            <span class="cmd-code">[05]</span> Purge Session Memory
-          </button>
-        </div>
-
-        <div class="core-module">
-          <canvas id="jarvis-canvas" width="200" height="200"></canvas>
-          <div id="core-state-label" class="core-state">CORE IDLE</div>
+        <div class="sidebar-bottom">
+          <div class="mini-core-box">
+            <canvas id="jarvis-canvas" width="160" height="160"></canvas>
+            <span id="core-state-label" class="eyebrow">CORE IDLE</span>
+          </div>
+          <button class="clear-btn" id="clear-memory-btn">Clear session record</button>
         </div>
       </aside>
 
-      <section class="comms-panel glass-panel">
+      <!-- Right Conversation Stream -->
+      <section class="conversation-panel">
         <div id="chat-feed" class="chat-feed" aria-live="polite"></div>
 
+        <!-- Staged Image Preview -->
         <div id="staging-bar" class="staging-bar hidden">
-          <div class="staging-pill">
-            <img id="staging-thumb" src="" alt="Staged visual" />
-            <div class="staging-meta">
-              <span class="staging-title">OPTICAL BUFFER</span>
-              <span id="staging-info" class="staging-sub">Ready</span>
+          <div class="staging-card">
+            <img id="staging-thumb" src="" alt="Attached visual" />
+            <div class="staging-info">
+              <span class="staging-title">Visual input attached</span>
+              <span id="staging-info" class="staging-meta">Ready for review</span>
             </div>
-            <button id="remove-staged-btn" class="remove-staged">✕</button>
+            <button id="remove-staged-btn" class="remove-btn" aria-label="Remove image">✕</button>
           </div>
         </div>
 
+        <!-- Live Voice Transcript Strip -->
         <div id="interim-bar" class="interim-bar hidden">
-          <span class="pulse-dot"></span>
+          <span class="rec-dot"></span>
           <span id="interim-text">Listening...</span>
         </div>
 
-        <form id="command-form" class="command-dock">
+        <!-- Input Bar -->
+        <form id="command-form" class="input-dock">
           <input type="file" id="file-input" accept="image/*" hidden />
-          <button type="button" id="camera-btn" class="dock-btn" title="Camera Scanner">📷</button>
-          <button type="button" id="upload-btn" class="dock-btn" title="Upload Image">📎</button>
-          <button type="button" id="mic-btn" class="dock-btn" title="Voice Input">🎙️</button>
-          <input type="text" id="prompt-input" placeholder="Message J.A.R.V.I.S..." autocomplete="off" />
-          <button type="submit" id="send-btn" class="send-btn">SEND</button>
+          <button type="button" id="camera-btn" class="dock-icon-btn" title="Camera Scanner" aria-label="Open Camera">📷</button>
+          <button type="button" id="upload-btn" class="dock-icon-btn" title="Upload Image" aria-label="Upload Image">📎</button>
+          <button type="button" id="mic-btn" class="dock-icon-btn" title="Voice Input" aria-label="Voice Input">🎙️</button>
+          <input type="text" id="prompt-input" placeholder="Write a directive or question..." autocomplete="off" />
+          <button type="submit" id="send-btn" class="btn btn-primary send-submit">Send</button>
         </form>
       </section>
     </main>
   </div>
 
-  <!-- Live Camera Modal -->
+  <!-- Minimalist Optical Camera Modal -->
   <div id="camera-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="camera-hud glass-panel">
-      <div class="camera-header">
-        <span class="cam-tag">● LIVE OPTICAL SCANNER</span>
-        <div class="cam-controls-top">
-          <button type="button" id="flip-camera-btn" class="hud-sm-btn">🔄 FLIP</button>
-          <button type="button" id="close-camera-btn" class="hud-sm-btn danger">✕ CLOSE</button>
+    <div class="camera-sheet">
+      <div class="sheet-header">
+        <span class="eyebrow">OPTICAL SCANNER · LIVE FEED</span>
+        <div class="sheet-actions">
+          <button type="button" id="flip-camera-btn" class="btn btn-secondary btn-sm">Flip</button>
+          <button type="button" id="close-camera-btn" class="btn btn-secondary btn-sm">Close</button>
         </div>
       </div>
-      <div class="viewport-wrapper">
+
+      <div class="camera-viewport">
         <video id="camera-stream" autoplay playsinline muted></video>
-        <div class="hud-reticle">
-          <div class="corner tl"></div>
-          <div class="corner tr"></div>
-          <div class="corner bl"></div>
-          <div class="corner br"></div>
-          <div class="reticle-ring"></div>
-          <div class="reticle-crosshair"></div>
-          <div class="scan-laser"></div>
+        <div class="scanner-frame">
+          <div class="frame-corner tl"></div>
+          <div class="frame-corner tr"></div>
+          <div class="frame-corner bl"></div>
+          <div class="frame-corner br"></div>
+          <div class="scan-line"></div>
         </div>
       </div>
-      <div class="camera-footer">
-        <button type="button" id="capture-btn" class="capture-trigger">
-          <span class="shutter-core"></span>
-          CAPTURE & ANALYZE
+
+      <div class="sheet-footer">
+        <button type="button" id="capture-btn" class="btn btn-primary">
+          Capture &amp; analyze
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Configuration Modal -->
   <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="settings-card glass-panel">
-      <div class="panel-header">
-        <span>SYSTEM CONFIGURATION</span>
-        <button type="button" id="close-settings-btn" class="icon-btn">✕</button>
+    <div class="settings-sheet">
+      <div class="sheet-header">
+        <span class="eyebrow">CONFIGURATION</span>
+        <button type="button" id="close-settings-btn" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <form id="settings-form" class="settings-body">
-        <label class="field-group">
-          <span>GEMINI API KEY (PRE-LOADED OR CUSTOM)</span>
-          <input type="password" id="api-key-input" placeholder="AIzaSy..." />
+
+      <form id="settings-form" class="settings-form">
+        <label class="form-field">
+          <span>GEMINI API KEY</span>
+          <input type="password" id="api-key-input" placeholder="Pre-configured or enter custom key" />
         </label>
-        <label class="field-group">
-          <span>PREFERRED HONORIFIC</span>
+
+        <label class="form-field">
+          <span>HONORIFIC</span>
           <select id="honorific-select">
             <option value="Sir">Sir</option>
             <option value="Ma'am">Ma'am</option>
           </select>
         </label>
-        <label class="field-group">
-          <span>EXECUTIVE NAME</span>
+
+        <label class="form-field">
+          <span>NAME</span>
           <input type="text" id="user-name-input" placeholder="Shaan" />
         </label>
-        <button type="submit" class="send-btn full-width">SAVE CONFIGURATION</button>
+
+        <button type="submit" class="btn btn-primary full-width">Save changes</button>
       </form>
     </div>
   </div>
