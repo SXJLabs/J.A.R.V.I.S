@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oui-jarvis-steel-v3';
+const CACHE_NAME = 'oui-jarvis-steel-v4';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
