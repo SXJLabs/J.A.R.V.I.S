@@ -1,9 +1,8 @@
 /**
- * Oath United Industries - J.A.R.V.I.S. Tactical Executive OS
- * Includes: Pitch-Black Arc Reactor Entry, Keyword Voice Triggers, Mobile+PC HUD, Gemini Multimodal
+ * Oath United · J.A.R.V.I.S. Executive & Operations Core
+ * Light Steel Architectural Edition (Mobile + PC)
  */
 
-// PUT YOUR GEMINI API KEY HERE SPLIT IN TWO PARTS SO IT WORKS FOR ALL FRIENDS AUTOMATICALLY:
 const DEFAULT_API_KEY = ['AQ.Ab8RN6L4GzqVZg7tl8nWga057', 'eRrk0GHs6dyf8zJUQUxoWK-WA'].join('');
 
 const STORAGE_KEYS = {
@@ -17,8 +16,7 @@ const STORAGE_KEYS = {
 function resolveInitialKey() {
   const saved = localStorage.getItem(STORAGE_KEYS.API_KEY);
   if (saved && saved.trim().length > 10) return saved.trim();
-  if (!DEFAULT_API_KEY.includes('PASTE_FIRST_HALF')) return DEFAULT_API_KEY.trim();
-  return '';
+  return DEFAULT_API_KEY;
 }
 
 const state = {
@@ -36,7 +34,6 @@ const state = {
 };
 
 const dom = {
-  // Splash Reactor Elements
   splashScreen: document.getElementById('reactor-splash'),
   splashCanvas: document.getElementById('splash-canvas'),
   reactorTapZone: document.getElementById('reactor-tap-zone'),
@@ -45,7 +42,6 @@ const dom = {
   splashMicBtn: document.getElementById('splash-mic-btn'),
   splashEnterBtn: document.getElementById('splash-enter-btn'),
 
-  // Main HUD Elements
   hudShell: document.getElementById('hud-shell'),
   backToCoreBtn: document.getElementById('back-to-core-btn'),
   chatFeed: document.getElementById('chat-feed'),
@@ -103,7 +99,7 @@ function registerServiceWorker() {
   }
 }
 
-function showToast(message, duration = 3200) {
+function showToast(message, duration = 3000) {
   dom.toastMsg.textContent = message.toUpperCase();
   dom.toast.classList.remove('hidden');
   clearTimeout(showToast._timer);
@@ -113,17 +109,16 @@ function showToast(message, duration = 3200) {
 function setCoreMode(mode) {
   state.coreMode = mode;
   dom.coreStateLabel.textContent = `CORE ${mode}`;
-  dom.coreStateLabel.style.color = mode === 'PROCESSING' ? 'var(--amber)' : 'var(--cyan)';
 
   if (state.activeScreen === 'SPLASH') {
     if (mode === 'LISTENING') {
-      dom.splashStatus.textContent = 'LISTENING...';
+      dom.splashStatus.textContent = 'Listening...';
       dom.splashMicBtn.classList.add('listening');
     } else if (mode === 'SPEAKING') {
-      dom.splashStatus.textContent = 'J.A.R.V.I.S. RESPONDING...';
+      dom.splashStatus.textContent = 'Responding...';
       dom.splashMicBtn.classList.remove('listening');
     } else {
-      dom.splashStatus.textContent = 'YOU MAY SAY SOMETHING...';
+      dom.splashStatus.textContent = 'You may say something.';
       dom.splashMicBtn.classList.remove('listening');
     }
   }
@@ -132,74 +127,69 @@ function setCoreMode(mode) {
 function initTelemetry() {
   const clockEl = document.getElementById('hud-clock');
   const netEl = document.getElementById('net-status');
-  const batEl = document.getElementById('battery-status');
+  const netDot = document.getElementById('net-dot');
 
   setInterval(() => {
-    clockEl.textContent = new Date().toTimeString().split(' ')[0];
+    const now = new Date();
+    clockEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }, 1000);
 
   const updateNet = () => {
     const online = navigator.onLine;
     netEl.textContent = online ? 'ONLINE' : 'OFFLINE';
-    netEl.className = `metric-val ${online ? 'status-ok' : 'status-warn'}`;
+    netDot.className = `status-dot ${online ? 'online' : 'offline'}`;
   };
   window.addEventListener('online', updateNet);
   window.addEventListener('offline', updateNet);
   updateNet();
-
-  if ('getBattery' in navigator) {
-    navigator.getBattery().then((battery) => {
-      const updateBat = () => {
-        batEl.textContent = `${Math.round(battery.level * 100)}%`;
-      };
-      updateBat();
-      battery.addEventListener('levelchange', updateBat);
-    });
-  }
 }
 
 /* =========================================================
-   2. ARC REACTOR VISUALIZER (WITH SUCTION & SPEAK FLASH)
+   2. LIGHT STEEL GYROSCOPIC CORE (SUCTION + SPEAK PULSE)
    ========================================================= */
-function drawReactorFrame(ctx, width, height, angle, phase, suctionFactor) {
+function drawSteelCore(ctx, width, height, angle, phase, suctionFactor) {
   const cx = width / 2;
   const cy = height / 2;
   const scale = width / 220;
 
   ctx.clearRect(0, 0, width, height);
 
-  let primaryColor = '#00f0ff';
-  let glowBlur = 14 * scale;
-  let coreRadius = 28 * scale;
+  // Light Steel Monochrome Palette
+  const darkInk = '#212529';
+  const midSteel = '#495057';
+  const mutedSteel = '#ADB5BD';
+  const trackBorder = '#DEE2E6';
 
+  let coreRadius = 24 * scale;
   if (state.coreMode === 'LISTENING') {
-    // Suction inward contraction + rapid vortex pull
-    coreRadius = (22 - Math.sin(phase * 5) * 5) * scale;
-    glowBlur = 24 * scale;
+    // Inward suction contraction
+    coreRadius = (18 - Math.sin(phase * 5) * 3.5) * scale;
   } else if (state.coreMode === 'PROCESSING') {
-    primaryColor = '#ffaa00';
-    coreRadius = (26 + Math.cos(phase * 6) * 4) * scale;
-    glowBlur = 26 * scale;
+    coreRadius = (22 + Math.cos(phase * 6) * 3) * scale;
   } else if (state.coreMode === 'SPEAKING') {
-    // Bright energy burst when J.A.R.V.I.S. speaks
-    const surge = Math.abs(Math.sin(phase * 8));
-    coreRadius = (28 + surge * 13) * scale;
-    glowBlur = (22 + surge * 18) * scale;
+    // Crisp expansion pulse when speaking
+    const surge = Math.abs(Math.sin(phase * 7));
+    coreRadius = (23 + surge * 10) * scale;
   } else {
-    coreRadius = (26 + Math.sin(phase) * 2.5) * scale;
+    coreRadius = (22 + Math.sin(phase) * 1.8) * scale;
   }
 
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Outer Segmented Arc Ring
+  // Subtle Outer Hairline Track
+  ctx.beginPath();
+  ctx.strokeStyle = trackBorder;
+  ctx.lineWidth = 1.5 * scale;
+  ctx.arc(0, 0, 94 * scale, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Outer Precision Segmented Ring (contracts inward on suction)
   ctx.save();
   ctx.rotate(angle);
-  ctx.strokeStyle = primaryColor;
-  ctx.lineWidth = 3.5 * scale;
-  ctx.shadowColor = primaryColor;
-  ctx.shadowBlur = glowBlur;
-  const outerR = (82 - suctionFactor * 10) * scale;
+  ctx.strokeStyle = darkInk;
+  ctx.lineWidth = 3 * scale;
+  const outerR = (80 - suctionFactor * 9) * scale;
   for (let i = 0; i < 6; i++) {
     ctx.beginPath();
     ctx.arc(0, 0, outerR, (i * Math.PI) / 3, (i * Math.PI) / 3 + 0.72);
@@ -207,27 +197,27 @@ function drawReactorFrame(ctx, width, height, angle, phase, suctionFactor) {
   }
   ctx.restore();
 
-  // Middle Counter-Rotating Ring
+  // Middle Counter-Rotating Tick Ring
   ctx.save();
-  ctx.rotate(-angle * 1.7);
-  ctx.strokeStyle = state.coreMode === 'SPEAKING' ? '#ffffff' : 'rgba(0, 240, 255, 0.55)';
-  ctx.lineWidth = 6 * scale;
-  ctx.setLineDash([4 * scale, 9 * scale]);
+  ctx.rotate(-angle * 1.6);
+  ctx.strokeStyle = state.coreMode === 'SPEAKING' ? darkInk : mutedSteel;
+  ctx.lineWidth = 5 * scale;
+  ctx.setLineDash([3 * scale, 9 * scale]);
   ctx.beginPath();
-  ctx.arc(0, 0, (58 - suctionFactor * 8) * scale, 0, Math.PI * 2);
+  ctx.arc(0, 0, (56 - suctionFactor * 7) * scale, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 
-  // Listening Suction Energy Streams (pulling inward toward the core)
+  // Listening Suction Vector Lines (pulling inward toward center)
   if (state.coreMode === 'LISTENING') {
     ctx.save();
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.7)';
-    ctx.lineWidth = 1.8 * scale;
+    ctx.strokeStyle = midSteel;
+    ctx.lineWidth = 1.5 * scale;
     for (let i = 0; i < 8; i++) {
-      const rayAngle = (i * Math.PI) / 4 + angle * 0.5;
-      const pullProgress = (phase * 1.5 + i * 0.25) % 1;
-      const rStart = (95 - pullProgress * 60) * scale;
-      const rEnd = Math.max(20 * scale, rStart - 16 * scale);
+      const rayAngle = (i * Math.PI) / 4 + angle * 0.4;
+      const pull = (phase * 1.6 + i * 0.25) % 1;
+      const rStart = (92 - pull * 56) * scale;
+      const rEnd = Math.max(18 * scale, rStart - 13 * scale);
       ctx.beginPath();
       ctx.moveTo(Math.cos(rayAngle) * rStart, Math.sin(rayAngle) * rStart);
       ctx.lineTo(Math.cos(rayAngle) * rEnd, Math.sin(rayAngle) * rEnd);
@@ -236,15 +226,27 @@ function drawReactorFrame(ctx, width, height, angle, phase, suctionFactor) {
     ctx.restore();
   }
 
-  // Central Glowing Plasma Core
-  const grad = ctx.createRadialGradient(0, 0, 3 * scale, 0, 0, coreRadius);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.45, primaryColor);
-  grad.addColorStop(1, 'rgba(0, 240, 255, 0)');
+  // Speaking Shockwave Ring
+  if (state.coreMode === 'SPEAKING') {
+    const waveR = (30 + ((phase * 48) % 58)) * scale;
+    const alpha = Math.max(0, 0.55 - ((waveR / scale - 30) / 58) * 0.55);
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(33, 37, 41, ${alpha})`;
+    ctx.lineWidth = 1.8 * scale;
+    ctx.arc(0, 0, waveR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
-  ctx.fillStyle = grad;
+  // Solid Graphite Center Core
+  ctx.fillStyle = darkInk;
   ctx.beginPath();
   ctx.arc(0, 0, coreRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Inner White Precision Dot
+  ctx.fillStyle = '#F8F9FA';
+  ctx.beginPath();
+  ctx.arc(0, 0, 5 * scale, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -262,17 +264,17 @@ function initDualCoreVisualizers() {
     suction += (targetSuction - suction) * 0.12;
 
     const speed =
-      state.coreMode === 'LISTENING' ? 0.055 :
-      state.coreMode === 'PROCESSING' ? 0.075 :
-      state.coreMode === 'SPEAKING' ? 0.03 : 0.008;
+      state.coreMode === 'LISTENING' ? 0.05 :
+      state.coreMode === 'PROCESSING' ? 0.07 :
+      state.coreMode === 'SPEAKING' ? 0.028 : 0.008;
 
     angle += speed;
     phase += 0.04;
 
     if (state.activeScreen === 'SPLASH') {
-      drawReactorFrame(splashCtx, dom.splashCanvas.width, dom.splashCanvas.height, angle, phase, suction);
+      drawSteelCore(splashCtx, dom.splashCanvas.width, dom.splashCanvas.height, angle, phase, suction);
     } else {
-      drawReactorFrame(hudCtx, dom.canvas.width, dom.canvas.height, angle, phase, suction);
+      drawSteelCore(hudCtx, dom.canvas.width, dom.canvas.height, angle, phase, suction);
     }
 
     requestAnimationFrame(loop);
@@ -282,7 +284,7 @@ function initDualCoreVisualizers() {
 }
 
 /* =========================================================
-   3. SPLASH SCREEN KEYWORD COMMANDS & TRANSITION
+   3. SPLASH KEYWORD COMMANDS & TRANSITION
    ========================================================= */
 function openConversationHUD() {
   if (state.activeScreen === 'HUD') return;
@@ -291,7 +293,7 @@ function openConversationHUD() {
     dom.splashScreen.classList.add('hidden');
     dom.hudShell.classList.remove('hidden');
     state.activeScreen = 'HUD';
-  }, 600);
+  }, 460);
 }
 
 function returnToReactorSplash() {
@@ -307,10 +309,10 @@ function handleSplashVoiceCommand(transcript) {
 
   // Keyword 3: Open Conversation
   if (clean.includes('open conversation') || clean.includes('open chat')) {
-    speakResponse(`Opening tactical conversation interface, ${state.honorific}.`, () => {
+    speakResponse(`Opening operations workspace, ${state.honorific}.`, () => {
       openConversationHUD();
     });
-    setTimeout(openConversationHUD, 1100);
+    setTimeout(openConversationHUD, 950);
     return;
   }
 
@@ -326,7 +328,7 @@ function handleSplashVoiceCommand(transcript) {
     return;
   }
 
-  // Keyword 1: Any "Hi..." greeting ("hi", "hi jarvis", "hey jarvis", etc.)
+  // Keyword 1: Any "Hi..." greeting
   if (/^(hi|hey|hello)\b/.test(clean)) {
     const reply = `Hello, ${state.honorific}. How may I assist you?`;
     dom.splashTranscript.textContent = reply;
@@ -334,7 +336,7 @@ function handleSplashVoiceCommand(transcript) {
     return;
   }
 
-  // Any other question on the splash screen automatically opens conversation & answers it!
+  // Any other directive opens conversation and submits to Gemini
   openConversationHUD();
   dom.promptInput.value = transcript;
   dom.commandForm.requestSubmit();
@@ -375,19 +377,13 @@ function initSpeechRecognition() {
 
     for (let i = event.resultIndex; i < event.results.length; i++) {
       const text = event.results[i][0].transcript;
-      if (event.results[i].isFinal) {
-        finalTranscript += text;
-      } else {
-        interim += text;
-      }
+      if (event.results[i].isFinal) finalTranscript += text;
+      else interim += text;
     }
 
     if (interim) {
-      if (state.activeScreen === 'SPLASH') {
-        dom.splashTranscript.textContent = interim;
-      } else {
-        dom.interimText.textContent = interim;
-      }
+      if (state.activeScreen === 'SPLASH') dom.splashTranscript.textContent = interim;
+      else dom.interimText.textContent = interim;
     }
 
     if (finalTranscript) {
@@ -411,7 +407,7 @@ function initSpeechRecognition() {
 
 function triggerVoiceListen() {
   if (!recognition) {
-    showToast('VOICE INPUT NOT SUPPORTED IN THIS BROWSER');
+    showToast('VOICE INPUT UNSUPPORTED IN THIS BROWSER');
     return;
   }
   if (state.isRecording) {
@@ -492,9 +488,9 @@ dom.ttsToggleBtn.addEventListener('click', () => {
 function buildSystemInstruction() {
   const nameNote = state.userName ? ` The user's name is ${state.userName}.` : '';
   return (
-    `You are J.A.R.V.I.S., the artificial intelligence executive and tactical assistant for Oath United Industries.${nameNote} ` +
+    `You are J.A.R.V.I.S., the executive and operations AI assistant for Oath United (a football tournament organisation based in Diyabari, Uttara, Dhaka, hosting events at Krishnochura Field with verifiable official cards).${nameNote} ` +
     `Address the user formally as "${state.honorific}". ` +
-    `Be concise, loyal, sophisticated, and proactive. Provide sharp tactical assessments for images.`
+    `Keep responses crisp, structured, practical, and free of fluff. Provide clear, detail-oriented assessments when scanning images or passes.`
   );
 }
 
@@ -555,7 +551,7 @@ async function queryGemini(userText, imageObj) {
     data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') ||
     `Apologies, ${state.honorific}. No response payload returned.`;
 
-  const memoryUserNote = imageObj ? `[Optical Image] ${userText}` : userText;
+  const memoryUserNote = imageObj ? `[Visual Scan] ${userText}` : userText;
   state.history.push({ role: 'user', text: memoryUserNote });
   state.history.push({ role: 'model', text: replyText });
   if (state.history.length > 30) state.history = state.history.slice(-30);
@@ -590,7 +586,7 @@ function compressImageFile(fileOrVideo, maxDim = 1024, quality = 0.8) {
         base64: dataUrl.split(',')[1],
         mimeType: 'image/jpeg',
         previewUrl: dataUrl,
-        dimensions: `${targetW}x${targetH}`
+        dimensions: `${targetW}×${targetH}`
       });
     };
 
@@ -613,7 +609,7 @@ function compressImageFile(fileOrVideo, maxDim = 1024, quality = 0.8) {
 function stageImage(compressedObj) {
   state.stagedImage = compressedObj;
   dom.stagingThumb.src = compressedObj.previewUrl;
-  dom.stagingInfo.textContent = `${compressedObj.dimensions} READY`;
+  dom.stagingInfo.textContent = `${compressedObj.dimensions} · JPEG`;
   dom.stagingBar.classList.remove('hidden');
 }
 
@@ -682,7 +678,7 @@ dom.captureBtn.addEventListener('click', async () => {
   stopCamera();
   dom.cameraModal.classList.add('hidden');
   stageImage(captured);
-  if (!dom.promptInput.value.trim()) dom.promptInput.value = 'Analyze this visual input.';
+  if (!dom.promptInput.value.trim()) dom.promptInput.value = 'Scan and identify this visual input.';
   dom.commandForm.requestSubmit();
 });
 
@@ -697,7 +693,7 @@ function loadSavedHistory() {
   } catch {
     state.history = [];
   }
-  appendMessage('jarvis', `Systems online, ${state.honorific}. How may I assist Oath United Industries?`);
+  appendMessage('jarvis', `Systems online, ${state.honorific}. How may I assist Oath United today?`);
 }
 
 function escapeHtml(str) {
@@ -779,7 +775,7 @@ dom.commandForm.addEventListener('submit', async (e) => {
   const staged = state.stagedImage;
   if (!rawPrompt && !staged) return;
 
-  const finalPrompt = rawPrompt || 'Analyze this visual input.';
+  const finalPrompt = rawPrompt || 'Scan and identify this visual input.';
   dom.promptInput.value = '';
   clearStagedImage();
 
@@ -794,11 +790,11 @@ dom.commandForm.addEventListener('submit', async (e) => {
   } catch (err) {
     setCoreMode('IDLE');
     showToast(err.message);
-    appendMessage('jarvis', `⚠️ **System Alert:** ${err.message}`);
+    appendMessage('jarvis', `**System Notice:** ${err.message}`);
   }
 });
 
-document.querySelectorAll('.cmd-btn[data-prompt]').forEach((btn) => {
+document.querySelectorAll('.protocol-btn[data-prompt]').forEach((btn) => {
   btn.addEventListener('click', () => {
     dom.sidebar.classList.remove('open');
     dom.promptInput.value = btn.dataset.prompt;
@@ -811,7 +807,7 @@ dom.clearMemoryBtn.addEventListener('click', () => {
   localStorage.removeItem(STORAGE_KEYS.HISTORY);
   dom.chatFeed.innerHTML = '';
   dom.sidebar.classList.remove('open');
-  appendMessage('jarvis', `Session memory purged, ${state.honorific}.`);
+  appendMessage('jarvis', `Session record cleared, ${state.honorific}.`);
 });
 
 function openSettingsModal() {
