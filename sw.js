@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oui-jarvis-steel-v4';
+const CACHE_NAME = 'oui-jarvis-steel-v5';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -16,6 +16,12 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.url.includes('googleapis')) return;
+  if (
+    e.request.url.includes('googleapis') ||
+    e.request.url.includes('open-meteo') ||
+    e.request.url.includes('pollinations')
+  ) {
+    return;
+  }
   e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
