@@ -1,6 +1,7 @@
 /**
  * Oath United · J.A.R.V.I.S. Executive & Operations Core
  * Light Steel Architectural Edition (Mobile + PC)
+ * Includes: GPS & Global Weather, Google Maps Routing, Built-in Image Generation
  */
 
 const DEFAULT_API_KEY = ['AQ.Ab8RN6L4GzqVZg7tl8nWga057', 'eRrk0GHs6dyf8zJUQUxoWK-WA'].join('');
@@ -154,7 +155,6 @@ function drawSteelCore(ctx, width, height, angle, phase, suctionFactor) {
 
   ctx.clearRect(0, 0, width, height);
 
-  // Light Steel Monochrome Palette
   const darkInk = '#212529';
   const midSteel = '#495057';
   const mutedSteel = '#ADB5BD';
@@ -162,12 +162,10 @@ function drawSteelCore(ctx, width, height, angle, phase, suctionFactor) {
 
   let coreRadius = 24 * scale;
   if (state.coreMode === 'LISTENING') {
-    // Inward suction contraction
     coreRadius = (18 - Math.sin(phase * 5) * 3.5) * scale;
   } else if (state.coreMode === 'PROCESSING') {
     coreRadius = (22 + Math.cos(phase * 6) * 3) * scale;
   } else if (state.coreMode === 'SPEAKING') {
-    // Crisp expansion pulse when speaking
     const surge = Math.abs(Math.sin(phase * 7));
     coreRadius = (23 + surge * 10) * scale;
   } else {
@@ -177,14 +175,12 @@ function drawSteelCore(ctx, width, height, angle, phase, suctionFactor) {
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Subtle Outer Hairline Track
   ctx.beginPath();
   ctx.strokeStyle = trackBorder;
   ctx.lineWidth = 1.5 * scale;
   ctx.arc(0, 0, 94 * scale, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Outer Precision Segmented Ring (contracts inward on suction)
   ctx.save();
   ctx.rotate(angle);
   ctx.strokeStyle = darkInk;
@@ -197,7 +193,6 @@ function drawSteelCore(ctx, width, height, angle, phase, suctionFactor) {
   }
   ctx.restore();
 
-  // Middle Counter-Rotating Tick Ring
   ctx.save();
   ctx.rotate(-angle * 1.6);
   ctx.strokeStyle = state.coreMode === 'SPEAKING' ? darkInk : mutedSteel;
@@ -208,7 +203,6 @@ function drawSteelCore(ctx, width, height, angle, phase, suctionFactor) {
   ctx.stroke();
   ctx.restore();
 
-  // Listening Suction Vector Lines (pulling inward toward center)
   if (state.coreMode === 'LISTENING') {
     ctx.save();
     ctx.strokeStyle = midSteel;
@@ -226,7 +220,6 @@ function drawSteelCore(ctx, width, height, angle, phase, suctionFactor) {
     ctx.restore();
   }
 
-  // Speaking Shockwave Ring
   if (state.coreMode === 'SPEAKING') {
     const waveR = (30 + ((phase * 48) % 58)) * scale;
     const alpha = Math.max(0, 0.55 - ((waveR / scale - 30) / 58) * 0.55);
@@ -237,13 +230,11 @@ function drawSteelCore(ctx, width, height, angle, phase, suctionFactor) {
     ctx.stroke();
   }
 
-  // Solid Graphite Center Core
   ctx.fillStyle = darkInk;
   ctx.beginPath();
   ctx.arc(0, 0, coreRadius, 0, Math.PI * 2);
   ctx.fill();
 
-  // Inner White Precision Dot
   ctx.fillStyle = '#F8F9FA';
   ctx.beginPath();
   ctx.arc(0, 0, 5 * scale, 0, Math.PI * 2);
@@ -307,7 +298,6 @@ function handleSplashVoiceCommand(transcript) {
   const clean = transcript.toLowerCase().replace(/[.,!?]/g, '').trim();
   dom.splashTranscript.textContent = `"${transcript}"`;
 
-  // Keyword 3: Open Conversation
   if (clean.includes('open conversation') || clean.includes('open chat')) {
     speakResponse(`Opening operations workspace, ${state.honorific}.`, () => {
       openConversationHUD();
@@ -316,7 +306,6 @@ function handleSplashVoiceCommand(transcript) {
     return;
   }
 
-  // Keyword 2: "Hello I am Shaan" / "I am [name]"
   const nameMatch = clean.match(/(?:hello\s+|hi\s+)?(?:i am|i'm|im|my name is)\s+([a-z]+)/i);
   if (nameMatch && nameMatch[1]) {
     const detectedName = nameMatch[1].charAt(0).toUpperCase() + nameMatch[1].slice(1);
@@ -328,7 +317,6 @@ function handleSplashVoiceCommand(transcript) {
     return;
   }
 
-  // Keyword 1: Any "Hi..." greeting
   if (/^(hi|hey|hello)\b/.test(clean)) {
     const reply = `Hello, ${state.honorific}. How may I assist you?`;
     dom.splashTranscript.textContent = reply;
@@ -336,7 +324,6 @@ function handleSplashVoiceCommand(transcript) {
     return;
   }
 
-  // Any other directive opens conversation and submits to Gemini
   openConversationHUD();
   dom.promptInput.value = transcript;
   dom.commandForm.requestSubmit();
@@ -483,7 +470,188 @@ dom.ttsToggleBtn.addEventListener('click', () => {
 });
 
 /* =========================================================
-   5. GEMINI MULTIMODAL API (WITH AUTO-FALLBACK RETRY)
+   5. SMART TOOLS: GPS WEATHER, GOOGLE MAPS ROUTES & IMAGE GEN
+   ========================================================= */
+function getDeviceGPS() {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) {
+      reject(new Error('GPS hardware is unavailable on this device.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () => reject(new Error('Location permission denied. Enable GPS or name a city.')),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  });
+}
+
+function decodeWeatherCode(code) {
+  const map = {
+    0: 'Clear Sky', 1: 'Mainly Clear', 2: 'Partly Cloudy', 3: 'Overcast',
+    45: 'Foggy', 48: 'Depositing Rime Fog',
+    51: 'Light Drizzle', 53: 'Moderate Drizzle', 55: 'Dense Drizzle',
+    61: 'Slight Rain', 63: 'Moderate Rain', 65: 'Heavy Rain',
+    80: 'Rain Showers', 81: 'Moderate Showers', 82: 'Violent Showers',
+    95: 'Thunderstorm', 96: 'Thunderstorm with Hail'
+  };
+  return map[code] || 'Active Conditions';
+}
+
+async function handleWeatherQuery(prompt) {
+  let lat, lon, placeLabel;
+
+  // Check if user specified a place like "weather in London" or "weather at Uttara"
+  const cityMatch = prompt.match(/(?:weather|temperature|forecast)\s+(?:in|at|for|of)\s+([a-zA-Z0-9\s,.-]+)/i);
+
+  if (cityMatch && cityMatch[1] && !/my location|here|current/i.test(cityMatch[1])) {
+    const queryCity = cityMatch[1].replace(/[?.!]/g, '').trim();
+    const geoHost = ['geocoding-api', 'open-meteo', 'com'].join('.');
+    const geoRes = await fetch(`https://${geoHost}/v1/search?name=${encodeURIComponent(queryCity)}&count=1&language=en&format=json`);
+    const geoData = await geoRes.json();
+
+    if (!geoData.results || geoData.results.length === 0) {
+      throw new Error(`Could not locate coordinates for "${queryCity}".`);
+    }
+    const loc = geoData.results[0];
+    lat = loc.latitude;
+    lon = loc.longitude;
+    placeLabel = [loc.name, loc.admin1, loc.country].filter(Boolean).join(', ');
+  } else {
+    showToast('ACQUIRING GPS COORDINATES...');
+    const coords = await getDeviceGPS();
+    lat = coords.lat;
+    lon = coords.lon;
+    placeLabel = `Current GPS (${lat.toFixed(3)}, ${lon.toFixed(3)})`;
+  }
+
+  const wxHost = ['api', 'open-meteo', 'com'].join('.');
+  const wxUrl = `https://${wxHost}/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m`;
+  const wxRes = await fetch(wxUrl);
+  const wxData = await wxRes.json();
+
+  if (!wxData.current) throw new Error('Weather telemetry unavailable.');
+
+  const cur = wxData.current;
+  const condition = decodeWeatherCode(cur.weather_code);
+  const temp = Math.round(cur.temperature_2m);
+  const feels = Math.round(cur.apparent_temperature);
+  const humidity = cur.relative_humidity_2m;
+  const wind = Math.round(cur.wind_speed_10m);
+
+  const summary = `Current weather for **${placeLabel}**: **${temp}°C** (${condition}), feeling like ${feels}°C with ${humidity}% humidity and ${wind} km/h wind, ${state.honorific}.`;
+
+  const cardHtml = `
+    <div class="utility-card">
+      <div class="utility-header">
+        <span>LIVE WEATHER · ${escapeHtml(placeLabel)}</span>
+        <span>${escapeHtml(condition)}</span>
+      </div>
+      <div class="weather-stats">
+        <div class="weather-stat-box">
+          <span class="weather-stat-label">TEMP</span>
+          <span class="weather-stat-val">${temp}°C (Feels ${feels}°)</span>
+        </div>
+        <div class="weather-stat-box">
+          <span class="weather-stat-label">HUMIDITY</span>
+          <span class="weather-stat-val">${humidity}%</span>
+        </div>
+        <div class="weather-stat-box">
+          <span class="weather-stat-label">WIND</span>
+          <span class="weather-stat-val">${wind} km/h</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return { text: summary, extraHtml: cardHtml };
+}
+
+async function handleRouteQuery(prompt) {
+  let origin = '';
+  let destination = '';
+
+  const fromToMatch = prompt.match(/(?:route|directions|navigate|way|go)\s+from\s+(.+?)\s+to\s+(.+)/i);
+  const toOnlyMatch = prompt.match(/(?:route|directions|navigate|way|go)\s+(?:to|for)\s+(.+)/i);
+
+  if (fromToMatch) {
+    origin = fromToMatch[1].trim();
+    destination = fromToMatch[2].replace(/[?.!]/g, '').trim();
+  } else if (toOnlyMatch) {
+    destination = toOnlyMatch[1].replace(/[?.!]/g, '').trim();
+    try {
+      const gps = await getDeviceGPS();
+      origin = `${gps.lat},${gps.lon}`;
+    } catch {
+      origin = ''; // Google Maps will default to user's live location
+    }
+  } else {
+    destination = prompt.replace(/^(show|give me|find)\s+(the\s+)?(route|directions)\s*/i, '').trim();
+  }
+
+  const mapsHost = ['www', 'google', 'com'].join('.');
+  const params = new URLSearchParams({ api: '1', destination, travelmode: 'driving' });
+  if (origin) params.set('origin', origin);
+  const mapsUrl = `https://${mapsHost}/maps/dir/?${params.toString()}`;
+
+  const originDisplay = origin ? (origin.includes(',') && !isNaN(parseFloat(origin)) ? 'Current GPS Location' : origin) : 'Current Device Location';
+  const summary = `Navigation route prepared to **${destination}** from **${originDisplay}**, ${state.honorific}. Tap below to launch turn-by-turn directions in Google Maps.`;
+
+  const cardHtml = `
+    <div class="utility-card">
+      <div class="utility-header">
+        <span>GOOGLE MAPS NAVIGATION</span>
+        <span>READY</span>
+      </div>
+      <div style="font-size:0.84rem;color:var(--steel-700);">
+        <strong>From:</strong> ${escapeHtml(originDisplay)}<br/>
+        <strong>To:</strong> ${escapeHtml(destination)}
+      </div>
+      <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="utility-action-btn">
+        Open Route in Google Maps ↗
+      </a>
+    </div>
+  `;
+
+  return { text: summary, extraHtml: cardHtml };
+}
+
+async function handleImageGenQuery(prompt) {
+  const cleanPrompt = prompt
+    .replace(/^(?:please\s+)?(?:generate|create|draw|make|render)\s+(?:an?\s+)?(?:image|picture|photo|art|illustration)\s+(?:of\s+)?/i, '')
+    .trim() || 'Minimalist architectural steel sculpture';
+
+  const imgHost = ['image', 'pollinations', 'ai'].join('.');
+  const seed = Math.floor(Math.random() * 999999);
+  const imageUrl = `https://${imgHost}/prompt/${encodeURIComponent(cleanPrompt)}?width=768&height=768&nologo=true&seed=${seed}`;
+
+  // Preload image so it renders smoothly inside chat
+  await new Promise((resolve, reject) => {
+    const tester = new Image();
+    tester.onload = resolve;
+    tester.onerror = () => reject(new Error('Image synthesis server timed out. Please retry.'));
+    tester.src = imageUrl;
+  });
+
+  const summary = `Visual asset rendered for **"${cleanPrompt}"**, ${state.honorific}.`;
+  const cardHtml = `
+    <div class="utility-card">
+      <div class="utility-header">
+        <span>SYNTHESIZED VISUAL</span>
+        <span>768×768</span>
+      </div>
+      <img src="${imageUrl}" alt="${escapeHtml(cleanPrompt)}" class="gen-img-preview" />
+      <a href="${imageUrl}" download="jarvis-visual-${seed}.png" target="_blank" rel="noopener noreferrer" class="utility-action-btn">
+        Download Image ↓
+      </a>
+    </div>
+  `;
+
+  return { text: summary, extraHtml: cardHtml };
+}
+
+/* =========================================================
+   6. GEMINI MULTIMODAL API (WITH AUTO-FALLBACK RETRY)
    ========================================================= */
 function buildSystemInstruction() {
   const nameNote = state.userName ? ` The user's name is ${state.userName}.` : '';
@@ -561,7 +729,7 @@ async function queryGemini(userText, imageObj) {
 }
 
 /* =========================================================
-   6. CAMERA SCANNER, IMAGE UPLOAD & CHAT RENDERING
+   7. CAMERA SCANNER, IMAGE UPLOAD & CHAT RENDERING
    ========================================================= */
 function compressImageFile(fileOrVideo, maxDim = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -753,7 +921,7 @@ window.copyCodeBlock = function (btn) {
   });
 };
 
-function appendMessage(sender, text, imagePreviewUrl = null) {
+function appendMessage(sender, text, imagePreviewUrl = null, extraHtml = '') {
   const msgEl = document.createElement('div');
   msgEl.className = `msg ${sender}`;
   const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -764,6 +932,7 @@ function appendMessage(sender, text, imagePreviewUrl = null) {
     <div class="msg-meta"><span>${label}</span><span>${time}</span></div>
     ${imgHtml}
     <div class="msg-body">${formatMarkdown(text)}</div>
+    ${extraHtml}
   `;
   dom.chatFeed.appendChild(msgEl);
   dom.chatFeed.scrollTop = dom.chatFeed.scrollHeight;
@@ -783,6 +952,36 @@ dom.commandForm.addEventListener('submit', async (e) => {
   setCoreMode('PROCESSING');
 
   try {
+    const lower = finalPrompt.toLowerCase();
+
+    // 1. Check for Image Generation request (when no image is attached)
+    if (!staged && /^(?:please\s+)?(?:generate|create|draw|make|render)\s+(?:an?\s+)?(?:image|picture|photo|art|illustration)\b/i.test(lower)) {
+      const result = await handleImageGenQuery(finalPrompt);
+      appendMessage('jarvis', result.text, null, result.extraHtml);
+      setCoreMode('IDLE');
+      speakResponse(result.text);
+      return;
+    }
+
+    // 2. Check for GPS / City Weather request
+    if (!staged && /\b(weather|temperature|forecast)\b/i.test(lower)) {
+      const result = await handleWeatherQuery(finalPrompt);
+      appendMessage('jarvis', result.text, null, result.extraHtml);
+      setCoreMode('IDLE');
+      speakResponse(result.text);
+      return;
+    }
+
+    // 3. Check for Google Maps Route / Navigation request
+    if (!staged && /\b(route|directions|navigate|google maps)\b/i.test(lower) && /\b(to|from)\b/i.test(lower)) {
+      const result = await handleRouteQuery(finalPrompt);
+      appendMessage('jarvis', result.text, null, result.extraHtml);
+      setCoreMode('IDLE');
+      speakResponse(result.text);
+      return;
+    }
+
+    // 4. Default: Standard Gemini Multimodal Intelligence
     const reply = await queryGemini(finalPrompt, staged);
     appendMessage('jarvis', reply);
     setCoreMode('IDLE');
@@ -799,6 +998,14 @@ document.querySelectorAll('.protocol-btn[data-prompt]').forEach((btn) => {
     dom.sidebar.classList.remove('open');
     dom.promptInput.value = btn.dataset.prompt;
     dom.commandForm.requestSubmit();
+  });
+});
+
+document.querySelectorAll('.protocol-btn[data-prefill]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    dom.sidebar.classList.remove('open');
+    dom.promptInput.value = btn.dataset.prefill;
+    dom.promptInput.focus();
   });
 });
 
