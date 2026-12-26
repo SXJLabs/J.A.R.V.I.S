@@ -1048,3 +1048,204 @@ html, body {
     padding: 13px 18px;
   }
 }
+
+/* =========================================================
+   MEMORY STORAGE (MULTI-CONTEXT CHATS)
+   ========================================================= */
+.context-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--steel-100);
+  border-bottom: 1px solid var(--steel-200);
+  flex-shrink: 0;
+}
+
+.context-name-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.context-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--steel-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.context-bar .text-btn {
+  height: 30px;
+  white-space: nowrap;
+}
+
+.memory-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--steel-50);
+  border: 1px solid var(--steel-300);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 20px 48px rgba(33, 37, 41, 0.22);
+}
+
+.memory-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.mem-capacity {
+  height: 4px;
+  background: var(--steel-200);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mem-capacity i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--steel-900);
+  transition: width 0.25s ease;
+}
+
+.mem-note {
+  font-size: 0.78rem;
+  color: var(--steel-600);
+  line-height: 1.4;
+}
+
+.mem-note.full {
+  color: var(--steel-900);
+  font-weight: 600;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.memory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mem-item {
+  display: flex;
+  align-items: stretch;
+  background: var(--steel-50);
+  border: 1px solid var(--steel-300);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mem-item:hover {
+  border-color: var(--steel-700);
+}
+
+.mem-item.active {
+  background: #ffffff;
+  border-left: 3px solid var(--steel-900);
+}
+
+.mem-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--steel-900);
+}
+
+.mem-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mem-meta {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--steel-500);
+  letter-spacing: 0.4px;
+}
+
+.mem-rename {
+  flex: 1;
+  min-width: 0;
+  margin: 6px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid var(--steel-700);
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  color: var(--steel-900);
+  outline: none;
+}
+
+.mem-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+}
+
+.mem-act {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--steel-100);
+  border: 1px solid var(--steel-300);
+  border-radius: 6px;
+  color: var(--steel-900);
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mem-act:hover {
+  background: var(--steel-200);
+}
+
+.mem-act.confirm {
+  background: var(--steel-900);
+  border-color: var(--steel-900);
+  color: var(--steel-50);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+@media (max-width: 860px) {
+  .context-bar {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+}
