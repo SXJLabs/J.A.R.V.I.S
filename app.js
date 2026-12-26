@@ -11,7 +11,8 @@ const STORAGE_KEYS = {
   HONORIFIC: 'oui_jarvis_honorific',
   USER_NAME: 'oui_jarvis_user_name',
   HISTORY: 'oui_jarvis_chat_history',
-  TTS_ENABLED: 'oui_jarvis_tts'
+  TTS_ENABLED: 'oui_jarvis_tts',
+  CONTEXTS: 'oui_jarvis_contexts'
 };
 
 function resolveInitialKey() {
@@ -79,7 +80,20 @@ const dom = {
   toast: document.getElementById('hud-toast'),
   toastMsg: document.getElementById('hud-toast-msg'),
   coreStateLabel: document.getElementById('core-state-label'),
-  canvas: document.getElementById('jarvis-canvas')
+  canvas: document.getElementById('jarvis-canvas'),
+  contextNameBtn: document.getElementById('context-name-btn'),
+  contextName: document.getElementById('context-name'),
+  contextCount: document.getElementById('context-count'),
+  contextNewBtn: document.getElementById('context-new-btn'),
+  contextMemBtn: document.getElementById('context-mem-btn'),
+  openMemoryBtn: document.getElementById('open-memory-btn'),
+  memoryModal: document.getElementById('memory-modal'),
+  memoryTitle: document.getElementById('memory-title'),
+  closeMemoryBtn: document.getElementById('close-memory-btn'),
+  memoryNewBtn: document.getElementById('memory-new-btn'),
+  memoryList: document.getElementById('memory-list'),
+  memNote: document.getElementById('mem-note'),
+  memCapFill: document.getElementById('mem-capacity-fill')
 };
 
 /* =========================================================
@@ -723,7 +737,7 @@ async function queryGemini(userText, imageObj) {
   state.history.push({ role: 'user', text: memoryUserNote });
   state.history.push({ role: 'model', text: replyText });
   if (state.history.length > 30) state.history = state.history.slice(-30);
-  localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+  saveActiveContext();
 
   return replyText;
 }
@@ -851,17 +865,10 @@ dom.captureBtn.addEventListener('click', async () => {
 });
 
 function loadSavedHistory() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
-    if (Array.isArray(saved) && saved.length > 0) {
-      state.history = saved;
-      saved.forEach((item) => appendMessage(item.role === 'user' ? 'user' : 'jarvis', item.text));
-      return;
-    }
-  } catch {
-    state.history = [];
-  }
-  appendMessage('jarvis', `Systems online, ${state.honorific}. How may I assist Oath United today?`);
+  loadContextStore();
+  state.history = activeContext().history;
+  renderActiveChat();
+  refreshContextUI();
 }
 
 function escapeHtml(str) {
@@ -1011,7 +1018,7 @@ document.querySelectorAll('.protocol-btn[data-prefill]').forEach((btn) => {
 
 dom.clearMemoryBtn.addEventListener('click', () => {
   state.history = [];
-  localStorage.removeItem(STORAGE_KEYS.HISTORY);
+  saveActiveContext();
   dom.chatFeed.innerHTML = '';
   dom.sidebar.classList.remove('open');
   appendMessage('jarvis', `Session record cleared, ${state.honorific}.`);
@@ -1041,3 +1048,320 @@ dom.settingsForm.addEventListener('submit', (e) => {
 
 dom.sidebarToggle.addEventListener('click', () => dom.sidebar.classList.add('open'));
 dom.sidebarClose.addEventListener('click', () => dom.sidebar.classList.remove('open'));
+
+
+/* =========================================================
+   8. MEMORY STORAGE: UP TO 15 SEPARATE CHAT CONTEXTS
+   ========================================================= */
+const MAX_CONTEXTS = 15;
+const memory = { items: [], activeId: null };
+
+function genContextId() {
+  return 'ctx_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function nextDefaultName() {
+  const used = new Set(memory.items.map((c) => c.name));
+  let n = 1;
+  while (used.has(`Chat ${n}`)) n++;
+  return `Chat ${n}`;
+}
+
+function newContextObject(history = []) {
+  const now = Date.now();
+  return { id: genContextId(), name: nextDefaultName(), auto: true, history, created: now, updated: now };
+}
+
+function activeContext() {
+  return memory.items.find((c) => c.id === memory.activeId) || memory.items[0];
+}
+
+function saveContextStore() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEYS.CONTEXTS,
+      JSON.stringify({ activeId: memory.activeId, items: memory.items })
+    );
+  } catch {
+    showToast('STORAGE FULL · DELETE AN OLD CONTEXT');
+  }
+}
+
+function loadContextStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONTEXTS) || 'null');
+    if (raw && Array.isArray(raw.items)) {
+      memory.items = raw.items
+        .filter((c) => c && c.id && Array.isArray(c.history))
+        .slice(0, MAX_CONTEXTS);
+      memory.activeId = raw.activeId;
+    }
+  } catch {
+    memory.items = [];
+  }
+
+  if (!memory.items.length) {
+    // One-time migration: keep the user's old single chat as the first context
+    let old = [];
+    try {
+      old = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+    } catch {
+      old = [];
+    }
+    if (!Array.isArray(old)) old = [];
+    const first = newContextObject(old);
+    if (old.length) {
+      first.name = 'Previous session';
+      first.auto = false;
+    }
+    memory.items = [first];
+    memory.activeId = first.id;
+  }
+
+  if (!memory.items.some((c) => c.id === memory.activeId)) memory.activeId = memory.items[0].id;
+  saveContextStore();
+}
+
+function shortenTitle(text) {
+  const t = text.replace(/^\[Visual Scan\]\s*/i, '').replace(/\s+/g, ' ').trim();
+  return t.length > 28 ? t.slice(0, 28).trim() + '…' : t || 'Chat';
+}
+
+function saveActiveContext() {
+  const ctx = activeContext();
+  if (!ctx) return;
+  ctx.history = state.history;
+  ctx.updated = Date.now();
+  if (ctx.auto) {
+    const firstUser = state.history.find((h) => h.role === 'user');
+    if (firstUser) {
+      ctx.name = shortenTitle(firstUser.text);
+      ctx.auto = false;
+    }
+  }
+  saveContextStore();
+  refreshContextUI();
+}
+
+function renderActiveChat() {
+  dom.chatFeed.innerHTML = '';
+  if (state.history.length > 0) {
+    state.history.forEach((item) => appendMessage(item.role === 'user' ? 'user' : 'jarvis', item.text));
+  } else {
+    appendMessage('jarvis', `Systems online, ${state.honorific}. How may I assist Oath United today?`);
+  }
+}
+
+function refreshContextUI() {
+  const ctx = activeContext();
+  const count = `${memory.items.length}/${MAX_CONTEXTS}`;
+  if (ctx) dom.contextName.textContent = ctx.name;
+  dom.contextCount.textContent = count;
+  dom.openMemoryBtn.textContent = `Memory storage · ${count}`;
+  if (!dom.memoryModal.classList.contains('hidden')) renderMemoryList();
+}
+
+function isBusy() {
+  if (state.coreMode === 'PROCESSING') {
+    showToast('WAIT FOR THE CURRENT RESPONSE');
+    return true;
+  }
+  return false;
+}
+
+function switchContext(id) {
+  if (id === memory.activeId) {
+    closeMemoryModal();
+    return;
+  }
+  if (isBusy()) return;
+  const ctx = memory.items.find((c) => c.id === id);
+  if (!ctx) return;
+  window.speechSynthesis?.cancel();
+  clearStagedImage();
+  memory.activeId = id;
+  state.history = ctx.history;
+  renderActiveChat();
+  saveContextStore();
+  refreshContextUI();
+  closeMemoryModal();
+  showToast(`OPENED · ${ctx.name}`);
+}
+
+function createContext() {
+  if (memory.items.length >= MAX_CONTEXTS) {
+    showToast('MEMORY FULL · DELETE A CONTEXT FIRST');
+    openMemoryModal();
+    return;
+  }
+  if (isBusy()) return;
+  window.speechSynthesis?.cancel();
+  clearStagedImage();
+  const ctx = newContextObject();
+  memory.items.push(ctx);
+  memory.activeId = ctx.id;
+  state.history = ctx.history;
+  dom.chatFeed.innerHTML = '';
+  appendMessage('jarvis', `New context ready, ${state.honorific}. Memory is clear.`);
+  saveContextStore();
+  refreshContextUI();
+  closeMemoryModal();
+  dom.sidebar.classList.remove('open');
+  showToast(`NEW CHAT · ${ctx.name}`);
+}
+
+function renameContext(id, rawName) {
+  const ctx = memory.items.find((c) => c.id === id);
+  const name = rawName.replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (ctx && name) {
+    ctx.name = name;
+    ctx.auto = false;
+    saveContextStore();
+  }
+  refreshContextUI();
+  renderMemoryList();
+}
+
+function deleteContext(id) {
+  if (id === memory.activeId && isBusy()) return;
+  const idx = memory.items.findIndex((c) => c.id === id);
+  if (idx === -1) return;
+  const wasActive = id === memory.activeId;
+  memory.items.splice(idx, 1);
+
+  if (wasActive) {
+    window.speechSynthesis?.cancel();
+    clearStagedImage();
+    if (!memory.items.length) memory.items.push(newContextObject());
+    const next = [...memory.items].sort((a, b) => b.updated - a.updated)[0];
+    memory.activeId = next.id;
+    state.history = next.history;
+    renderActiveChat();
+  }
+  saveContextStore();
+  refreshContextUI();
+  renderMemoryList();
+  showToast('CONTEXT DELETED');
+}
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
+
+function startRename(ctx, mainBtn) {
+  const input = document.createElement('input');
+  input.className = 'mem-rename';
+  input.maxLength = 40;
+  input.value = ctx.name;
+  mainBtn.replaceWith(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const commit = () => {
+    if (done) return;
+    done = true;
+    renameContext(ctx.id, input.value);
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commit();
+    } else if (e.key === 'Escape') {
+      done = true;
+      renderMemoryList();
+    }
+  });
+  input.addEventListener('blur', commit);
+}
+
+function renderMemoryList() {
+  const count = memory.items.length;
+  const full = count >= MAX_CONTEXTS;
+  dom.memoryTitle.textContent = `MEMORY STORAGE · ${count}/${MAX_CONTEXTS}`;
+  dom.memCapFill.style.width = `${(count / MAX_CONTEXTS) * 100}%`;
+  dom.memNote.classList.toggle('full', full);
+  dom.memNote.textContent = full
+    ? 'Memory full (15/15). Delete a context to start a new chat.'
+    : `Every chat has its own separate memory. ${MAX_CONTEXTS - count} slot${MAX_CONTEXTS - count === 1 ? '' : 's'} left.`;
+  dom.memoryNewBtn.disabled = full;
+  dom.memoryNewBtn.textContent = full ? 'Memory full · delete one to continue' : '+ New chat';
+
+  dom.memoryList.innerHTML = '';
+  [...memory.items].sort((a, b) => b.updated - a.updated).forEach((ctx) => {
+    const isActive = ctx.id === memory.activeId;
+    const row = document.createElement('div');
+    row.className = 'mem-item' + (isActive ? ' active' : '');
+
+    const main = document.createElement('button');
+    main.type = 'button';
+    main.className = 'mem-main';
+    const nm = document.createElement('span');
+    nm.className = 'mem-name';
+    nm.textContent = ctx.name;
+    const meta = document.createElement('span');
+    meta.className = 'mem-meta';
+    meta.textContent = `${ctx.history.length} msgs · ${timeAgo(ctx.updated)}${isActive ? ' · ACTIVE' : ''}`;
+    main.append(nm, meta);
+    main.addEventListener('click', () => switchContext(ctx.id));
+
+    const actions = document.createElement('div');
+    actions.className = 'mem-actions';
+
+    const ren = document.createElement('button');
+    ren.type = 'button';
+    ren.className = 'mem-act';
+    ren.title = 'Rename';
+    ren.textContent = '✎';
+    ren.addEventListener('click', () => startRename(ctx, row.querySelector('.mem-main')));
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'mem-act';
+    del.title = 'Delete';
+    del.textContent = '🗑';
+    del.addEventListener('click', () => {
+      if (del.dataset.armed) {
+        deleteContext(ctx.id);
+        return;
+      }
+      del.dataset.armed = '1';
+      del.textContent = 'Delete?';
+      del.classList.add('confirm');
+      setTimeout(() => {
+        if (del.isConnected) {
+          delete del.dataset.armed;
+          del.textContent = '🗑';
+          del.classList.remove('confirm');
+        }
+      }, 3000);
+    });
+
+    actions.append(ren, del);
+    row.append(main, actions);
+    dom.memoryList.appendChild(row);
+  });
+}
+
+function openMemoryModal() {
+  dom.sidebar.classList.remove('open');
+  renderMemoryList();
+  dom.memoryModal.classList.remove('hidden');
+}
+
+function closeMemoryModal() {
+  dom.memoryModal.classList.add('hidden');
+}
+
+dom.contextNameBtn.addEventListener('click', openMemoryModal);
+dom.contextMemBtn.addEventListener('click', openMemoryModal);
+dom.openMemoryBtn.addEventListener('click', openMemoryModal);
+dom.contextNewBtn.addEventListener('click', createContext);
+dom.memoryNewBtn.addEventListener('click', createContext);
+dom.closeMemoryBtn.addEventListener('click', closeMemoryModal);
+dom.memoryModal.addEventListener('click', (e) => {
+  if (e.target === dom.memoryModal) closeMemoryModal();
+});
