@@ -145,12 +145,23 @@
             <canvas id="jarvis-canvas" width="160" height="160"></canvas>
             <span id="core-state-label" class="eyebrow">CORE IDLE</span>
           </div>
+          <button class="clear-btn" id="open-memory-btn">Memory storage · 1/15</button>
           <button class="clear-btn" id="clear-memory-btn">Clear session record</button>
         </div>
       </aside>
 
       <!-- Right Conversation Stream -->
       <section class="conversation-panel">
+        <!-- Memory context bar -->
+        <div class="context-bar">
+          <button type="button" id="context-name-btn" class="context-name-btn" title="Open memory storage">
+            <span class="eyebrow">CONTEXT</span>
+            <span id="context-name" class="context-name">Chat 1</span>
+          </button>
+          <button type="button" id="context-new-btn" class="text-btn">+ New</button>
+          <button type="button" id="context-mem-btn" class="text-btn">Memory <span id="context-count">1/15</span></button>
+        </div>
+
         <div id="chat-feed" class="chat-feed" aria-live="polite"></div>
 
         <!-- Staged Image Preview -->
@@ -210,6 +221,22 @@
         <button type="button" id="capture-btn" class="btn btn-primary">
           Capture &amp; analyze
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Memory Storage Modal -->
+  <div id="memory-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="memory-sheet">
+      <div class="sheet-header">
+        <span id="memory-title" class="eyebrow">MEMORY STORAGE · 1/15</span>
+        <button type="button" id="close-memory-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="memory-body">
+        <div class="mem-capacity"><i id="mem-capacity-fill"></i></div>
+        <p id="mem-note" class="mem-note"></p>
+        <button type="button" id="memory-new-btn" class="btn btn-primary full-width">+ New chat</button>
+        <div id="memory-list" class="memory-list"></div>
       </div>
     </div>
   </div>
